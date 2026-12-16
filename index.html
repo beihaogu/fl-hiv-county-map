@@ -1,0 +1,72 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Florida HIV Indicators by County</title>
+  <meta name="description" content="Interactive county-level map of Ending the HIV Epidemic indicators in Florida, built with MapLibre GL JS and D3.">
+  <!-- MapLibre's stylesheet (controls, attribution). Version is pinned to match js/map.js. -->
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/maplibre-gl@6.22.0/dist/maplibre-gl.css">
+  <link rel="stylesheet" href="css/style.css">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Crect width='16' height='16' rx='3' fill='%231b64be'/%3E%3C/svg%3E">
+</head>
+<body>
+  <!-- .app fills exactly one screen: banner + header + map. The footer sits below it. -->
+  <div class="app">
+  <!-- Shown only when data/meta.json says is_mock: true (see js/main.js). -->
+  <div id="mock-banner" class="mock-banner" role="alert" hidden>
+    MOCK DATA — values are randomly generated
+  </div>
+
+  <header class="site-header">
+    <h1>HIV indicators in Florida, by county</h1>
+    <p class="subtitle" id="subtitle">Hover a county to compare, click it for details.</p>
+  </header>
+
+  <main class="layout">
+    <!-- Metric picker + D3 legend. Floats over the map on wide screens. -->
+    <section class="controls card" aria-label="Map controls">
+      <label for="metric-select" class="control-label">Indicator</label>
+      <select id="metric-select"></select>
+      <p class="legend-unit" id="legend-unit"></p>
+      <div id="legend" aria-label="Color legend"></div>
+    </section>
+
+    <!-- MapLibre renders into this div. -->
+    <section class="map-wrap" aria-label="Map of Florida counties">
+      <div id="map"></div>
+      <div id="tooltip" class="tooltip" hidden></div>
+    </section>
+
+    <!-- County detail panel (js/panel.js). Hidden until a county is clicked. -->
+    <aside id="panel" class="panel card" aria-live="polite" hidden></aside>
+
+    <!-- Ranked bar chart (js/ranking.js). -->
+    <section class="ranking" aria-labelledby="ranking-title">
+      <h2 id="ranking-title">Counties ranked</h2>
+      <p class="ranking-hint">Hover or Tab through bars; click or press Enter to open details.</p>
+      <div id="ranking"></div>
+    </section>
+  </main>
+  </div>
+
+  <footer class="site-footer">
+    <p>
+      <strong>About this demo.</strong>
+      A front-end prototype built for an application to a Graduate Student Researcher position at the
+      HXI Lab at UC San Diego. It is not an official product and should not be used for decisions.
+    </p>
+    <p id="data-note"></p>
+    <ul id="source-list" class="source-list"></ul>
+    <p>
+      Built with <a href="https://maplibre.org/maplibre-gl-js/docs/">MapLibre GL JS</a> 6.22.0 and
+      <a href="https://d3js.org/">D3</a> 7.9.2. Basemap: <a href="https://openfreemap.org/">OpenFreeMap</a>,
+      &copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors.
+      Indicator definitions follow the federal
+      <a href="https://www.hiv.gov/federal-response/ending-the-hiv-epidemic/overview">Ending the HIV Epidemic</a> initiative.
+    </p>
+  </footer>
+
+  <script type="module" src="js/main.js"></script>
+</body>
+</html>
