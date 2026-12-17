@@ -5,6 +5,7 @@ import { METRICS, DEFAULT_METRIC, getMetric } from "./metrics.js";
 import { makeColorScale, drawLegend } from "./scale.js";
 import * as mapView from "./map.js";
 import * as ranking from "./ranking.js";
+import * as panel from "./panel.js";
 
 // Relative paths, so the site works both locally and under
 // https://<user>.github.io/<repo>/ on GitHub Pages.
@@ -102,11 +103,21 @@ for (const [group, metrics] of d3.group(availableMetrics, (m) => m.group)) {
 const state = {
   metric: availableMetrics.some((m) => m.key === DEFAULT_METRIC) ? DEFAULT_METRIC : availableMetrics[0].key,
   hovered: null, // FIPS under the pointer, on the map or in the bar chart
+  selected: null, // FIPS of the county whose details are open
 };
+
+const countiesByFips = new Map(counties.map((c) => [c.fips, c]));
 
 await mapView.createMap("map", geojson);
 mapView.onHover(setHovered);
-ranking.createRanking("ranking", { hover: setHovered, click: () => {} });
+mapView.onClick(toggleSelected);
+ranking.createRanking("ranking", { hover: setHovered, click: toggleSelected });
+panel.createPanel("panel", { close: () => setSelected(null) });
+
+// Escape closes the detail panel.
+document.addEventListener("keydown", (event) => {
+  if (event.key === "Escape" && state.selected) setSelected(null);
+});
 
 // Two-way link: a hover on either view lands here and is pushed to both.
 function setHovered(fips) {
@@ -114,6 +125,19 @@ function setHovered(fips) {
   state.hovered = fips;
   mapView.setHover(fips);
   ranking.setHover(fips);
+}
+
+// Clicking the selected county again (or empty space, fips = null) clears it.
+function toggleSelected(fips) {
+  setSelected(fips === state.selected ? null : fips);
+}
+
+function setSelected(fips) {
+  state.selected = fips;
+  mapView.setSelected(fips);
+  ranking.setSelected(fips);
+  if (fips) panel.show(countiesByFips.get(fips), counties, availableMetrics, state.metric);
+  else panel.hide();
 }
 
 function setMetric(key) {
@@ -128,6 +152,8 @@ function setMetric(key) {
   document.getElementById("legend-unit").textContent = metric.unit;
   drawLegend(document.getElementById("legend"), scale, metric, values, counties.length - values.length);
   ranking.update(counties, metric, scale);
+  // Re-render the open panel so the row for the new metric is highlighted.
+  if (state.selected) panel.show(countiesByFips.get(state.selected), counties, availableMetrics, key);
   document.getElementById("ranking-title").textContent = `Ranked: ${metric.label}`;
 }
 

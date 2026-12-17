@@ -132,15 +132,16 @@ a { color: #1757ac; }
 .tooltip .tt-metric { color: var(--muted); font-size: 12px; margin-top: 2px; }
 .tooltip .tt-unit, .tooltip .tt-pop { color: var(--muted); font-size: 12px; }
 
-/* ---- Detail panel (floats over the map's top-right corner) -------------- */
+/* ---- Detail panel: floats bottom-left, over the Gulf of Mexico, so it
+   never covers Florida itself. ------------------------------------------- */
 .panel {
   grid-area: map;
-  align-self: start;
-  justify-self: end;
+  align-self: end;
+  justify-self: start;
   z-index: 2;
   margin: 12px;
-  width: 320px;
-  max-height: calc(100% - 24px);
+  width: 310px;
+  max-height: 58%;
   overflow-y: auto;
   padding: 10px 12px 12px;
 }

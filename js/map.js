@@ -12,11 +12,13 @@ const BASEMAP_STYLE = "https://tiles.openfreemap.org/styles/positron";
 let map; // the single maplibregl.Map instance
 let metricKey; // metric currently shown (for the tooltip)
 let hoveredId = null; // FIPS of the county under the pointer (map or bar chart)
+let selectedId = null; // FIPS of the clicked county, or null
 
 // Callbacks registered by main.js. The map reports what the user did;
 // main.js decides what changes and calls back into setHover() etc.
-const handlers = { hover: () => {} };
+const handlers = { hover: () => {}, click: () => {} };
 export function onHover(fn) { handlers.hover = fn; }
+export function onClick(fn) { handlers.click = fn; }
 
 // Create the map and add the county layers. Resolves once the map is ready.
 export function createMap(containerId, geojson) {
@@ -108,15 +110,18 @@ function addCountyLayers(geojson) {
   }, firstLabel);
 
   // 4) Highlight outline. Every county is in this layer, but its width is 0
-  // unless its feature-state says it is hovered. Feature-state is per-feature
-  // data we can change without re-uploading the GeoJSON.
+  // unless its feature-state says it is hovered (orange) or selected (black).
+  // Feature-state is per-feature data we can change without re-uploading
+  // the GeoJSON.
+  const isHover = ["boolean", ["feature-state", "hover"], false];
+  const isSelected = ["boolean", ["feature-state", "selected"], false];
   map.addLayer({
     id: "counties-highlight",
     type: "line",
     source: "counties",
     paint: {
-      "line-color": HIGHLIGHT,
-      "line-width": ["case", ["boolean", ["feature-state", "hover"], false], 3, 0],
+      "line-color": ["case", isHover, HIGHLIGHT, "#111111"],
+      "line-width": ["case", isHover, 3, isSelected, 3, 0],
     },
   }, firstLabel);
 }
@@ -137,6 +142,20 @@ function addMouseEvents() {
     handlers.hover(null);
     tooltip.hidden = true;
   });
+
+  // Click anywhere: report the county under the pointer, or null for
+  // empty space (water, neighbouring states). main.js decides what it means.
+  map.on("click", (e) => {
+    const [feature] = map.queryRenderedFeatures(e.point, { layers: ["counties-fill"] });
+    handlers.click(feature ? feature.id : null);
+  });
+}
+
+// Black outline on the selected county (null clears it).
+export function setSelected(fips) {
+  if (selectedId != null) map.setFeatureState({ source: "counties", id: selectedId }, { selected: false });
+  selectedId = fips;
+  if (fips != null) map.setFeatureState({ source: "counties", id: fips }, { selected: true });
 }
 
 // Tooltip: county name, value of the current metric (with unit) and population.
