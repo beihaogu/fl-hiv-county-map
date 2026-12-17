@@ -1,12 +1,12 @@
 # Florida HIV indicators by county
 
-An interactive choropleth of Ending the HIV Epidemic (EHE) indicators for Florida's 67 counties (AIDSVu, 2024), built with MapLibre GL JS and D3 in plain HTML, CSS and JavaScript.
+An interactive map of Ending the HIV Epidemic (EHE) indicators for Florida's 67 counties (AIDSVu, 2024), alongside poverty, health insurance and income from the Census Bureau. Built with MapLibre GL JS and D3 in plain HTML, CSS and JavaScript, with no build step.
 
 **Live demo:** https://beihaogu.github.io/fl-hiv-county-map/
 
 ![Screenshot: Miami-Dade County selected (black outline, detail panel) while Osceola County is hovered (orange outline, tooltip, highlighted bar)](docs/screenshot.png)
 
-This is a front-end demo made for an application to a Graduate Student Researcher position at the HXI Lab, UC San Diego. It focuses on one thing: the interaction quality of the map.
+The goal is a map that is quick to read and pleasant to explore: you can compare one indicator across counties, see where a county ranks, and look at all of its indicators side by side, with small-number and suppression caveats shown where they matter.
 
 ## What you can do
 
@@ -103,7 +103,7 @@ Any indicator whose column is entirely empty is left out of the dropdown. If `"i
 - **Count indicators** (people with HIV, PrEP users) mostly track population; the rate indicators are the better basis for comparison.
 - **Map counties are not keyboard-focusable**; the ranked bars are the keyboard route.
 - **Touch:** tapping opens the panel, but there is no hover tooltip on touch screens.
-- **County level only.** The Miami-Dade neighborhood (ZIP/ZCTA) view in the ME Dashboard is not reproduced here.
+- **County level only.** There is no finer view (ZIP code or census tract) within large counties such as Miami-Dade.
 - Depends on the jsDelivr CDN and OpenFreeMap being reachable; no offline fallback, no dark mode.
 
 ## Attribution
