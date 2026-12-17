@@ -3,7 +3,7 @@
 // already carry every metric in `properties` (main.js does that join).
 import * as maplibregl from "https://cdn.jsdelivr.net/npm/maplibre-gl@6.22.0/dist/maplibre-gl.mjs";
 import { MISSING_FILL, HATCH_STROKE, HIGHLIGHT } from "./scale.js";
-import { getMetric, formatValue } from "./metrics.js";
+import { getMetric, formatValue, isUnreliable, MIN_RELIABLE_COUNT } from "./metrics.js";
 
 // Free vector basemap, no API key needed. "Positron" is light and quiet,
 // so the choropleth stays the focus.
@@ -173,6 +173,9 @@ function showTooltip(tooltip, props, point) {
   add("tt-metric", metric.label);
   add("tt-value", formatValue(metric, props[metricKey]));
   if (props[metricKey] != null) add("tt-unit", metric.unit);
+  if (isUnreliable(metric, props)) {
+    add("tt-warn", `Unreliable: based on fewer than ${MIN_RELIABLE_COUNT} people`);
+  }
   add("tt-pop", `Population: ${formatValue(population, props.population)}`);
   tooltip.hidden = false;
 

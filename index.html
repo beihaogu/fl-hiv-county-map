@@ -45,6 +45,7 @@
     <section class="ranking" aria-labelledby="ranking-title">
       <h2 id="ranking-title">Counties ranked</h2>
       <p class="ranking-hint">Hover or Tab through bars; click or press Enter to open details.</p>
+      <p class="ranking-hint ranking-note" id="ranking-note" hidden>† Rate based on fewer than 12 people; interpret with caution.</p>
       <div id="ranking"></div>
     </section>
   </main>
@@ -57,6 +58,12 @@
       HXI Lab at UC San Diego. It is not an official product and should not be used for decisions.
     </p>
     <p id="data-note"></p>
+    <p>
+      <strong>Caveats.</strong> Rates are per 100,000 people aged 13 and older. Counties with suppressed values
+      (small numbers) are hatched. Rates based on fewer than 12 people are marked †. People diagnosed while
+      incarcerated are counted in the county of the facility, which can raise rates in small counties with
+      large prisons (for example Hamilton and Union).
+    </p>
     <ul id="source-list" class="source-list"></ul>
     <p>
       Built with <a href="https://maplibre.org/maplibre-gl-js/docs/">MapLibre GL JS</a> 6.22.0 and

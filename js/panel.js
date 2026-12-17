@@ -1,7 +1,7 @@
 // County detail panel: every metric for one county, next to the median of
 // all Florida counties, so a number always comes with something to compare to.
 import * as d3 from "https://cdn.jsdelivr.net/npm/d3@7.9.2/+esm";
-import { formatValue } from "./metrics.js";
+import { formatValue, isUnreliable, MIN_RELIABLE_COUNT } from "./metrics.js";
 
 let panel;   // the <aside id="panel">
 let onClose; // callback from main.js
@@ -34,6 +34,7 @@ export function show(county, counties, metrics, currentKey) {
   const headRow = table.append("thead").append("tr");
   ["Indicator", "County", "", "FL median"].forEach((t) => headRow.append("th").attr("scope", "col").text(t));
   const tbody = table.append("tbody");
+  let anyUnreliable = false;
 
   for (const [group, groupMetrics] of d3.group(metrics, (m) => m.group)) {
     tbody.append("tr").attr("class", "group-row")
@@ -45,11 +46,20 @@ export function show(county, counties, metrics, currentKey) {
       const tr = tbody.append("tr").classed("current", m.key === currentKey);
 
       tr.append("td").attr("title", m.unit).text(m.label);
-      tr.append("td").classed("na", value == null).text(formatValue(m, value));
+      // A dagger marks rates computed from fewer than 12 people (footnote below).
+      const unreliable = isUnreliable(m, county);
+      if (unreliable) anyUnreliable = true;
+      tr.append("td").classed("na", value == null)
+        .text(formatValue(m, value) + (unreliable ? " †" : ""));
       // Comparison in words + arrow, not color: "above", "below" or "at" median.
       tr.append("td").attr("class", "cmp").text(compare(value, median));
       tr.append("td").text(formatValue(m, median));
     }
+  }
+
+  if (anyUnreliable) {
+    root.append("p").attr("class", "panel-note")
+      .text(`† Based on fewer than ${MIN_RELIABLE_COUNT} people; interpret with caution.`);
   }
 
   panel.hidden = false;

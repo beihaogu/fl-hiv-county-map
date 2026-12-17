@@ -2,7 +2,7 @@
 // Linked to the map through main.js: hovering a bar reports the county up,
 // and main.js calls setHover() here when the pointer is on the map.
 import * as d3 from "https://cdn.jsdelivr.net/npm/d3@7.9.2/+esm";
-import { formatValue } from "./metrics.js";
+import { formatValue, isUnreliable } from "./metrics.js";
 import { HIGHLIGHT } from "./scale.js";
 
 const ROW_H = 12;       // vertical space per county
@@ -85,8 +85,7 @@ export function update(counties, metric, scale, opts = { animate: true }) {
       g.append("rect").attr("class", "hit").attr("x", 0).attr("height", ROW_H);
       g.append("text").attr("class", "bar-name")
         .attr("x", NAME_W - 4).attr("y", ROW_H / 2).attr("dy", "0.35em")
-        .attr("text-anchor", "end")
-        .text((d) => d.county);
+        .attr("text-anchor", "end");
       g.append("rect").attr("class", "bar").attr("y", (ROW_H - BAR_H) / 2).attr("height", BAR_H).attr("rx", 1.5);
       g.append("text").attr("class", "bar-value").attr("y", ROW_H / 2).attr("dy", "0.35em");
 
@@ -109,6 +108,10 @@ export function update(counties, metric, scale, opts = { animate: true }) {
 
   rows.attr("aria-label", (d) => `${d.county}: ${formatValue(metric, d[metric.key])}`);
   rows.select(".hit").attr("width", width);
+
+  // County name, with a dagger when this metric's rate rests on < 12 people.
+  rows.select(".bar-name").text((d) => d.county + (isUnreliable(metric, d) ? " †" : ""));
+  document.getElementById("ranking-note").hidden = !counties.some((c) => isUnreliable(metric, c));
 
   rows.select(".bar")
     .transition().duration(duration)
