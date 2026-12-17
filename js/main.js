@@ -138,6 +138,7 @@ function setSelected(fips) {
   ranking.setSelected(fips);
   if (fips) panel.show(countiesByFips.get(fips), counties, availableMetrics, state.metric);
   else panel.hide();
+  writeUrl();
 }
 
 function setMetric(key) {
@@ -155,7 +156,24 @@ function setMetric(key) {
   // Re-render the open panel so the row for the new metric is highlighted.
   if (state.selected) panel.show(countiesByFips.get(state.selected), counties, availableMetrics, key);
   document.getElementById("ranking-title").textContent = `Ranked: ${metric.label}`;
+  writeUrl();
 }
+
+// ---------------------------------------------------------------------------
+// 6. URL: ?metric=prep_rate&county=12086 survives a reload and can be shared
+// ---------------------------------------------------------------------------
+function writeUrl() {
+  const params = new URLSearchParams({ metric: state.metric });
+  if (state.selected) params.set("county", state.selected);
+  // replaceState (not pushState): update the address bar without adding a
+  // Back-button entry for every click.
+  history.replaceState(null, "", `${location.pathname}?${params}`);
+}
+
+// Read the URL once at startup. Unknown values are ignored, not trusted.
+const params = new URLSearchParams(location.search);
+if (availableMetrics.some((m) => m.key === params.get("metric"))) state.metric = params.get("metric");
 
 select.on("change", (event) => setMetric(event.target.value));
 setMetric(state.metric);
+if (countiesByFips.has(params.get("county"))) setSelected(params.get("county"));
