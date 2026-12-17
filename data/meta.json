@@ -11,6 +11,14 @@
       "url": "https://www.census.gov/data/tables/time-series/demo/popest/2020s-counties-total.html"
     },
     {
+      "name": "U.S. Census Bureau, Small Area Income and Poverty Estimates (SAIPE), 2024: poverty rate (all ages) and median household income",
+      "url": "https://www.census.gov/programs-surveys/saipe.html"
+    },
+    {
+      "name": "U.S. Census Bureau, Small Area Health Insurance Estimates (SAHIE), 2024: percent uninsured, people under 65",
+      "url": "https://www.census.gov/programs-surveys/sahie.html"
+    },
+    {
       "name": "U.S. Census Bureau, 2024 Cartographic Boundary Files (county, 1:500k)",
       "url": "https://www.census.gov/geographies/mapping-files/time-series/geo/cartographic-boundary.html"
     }

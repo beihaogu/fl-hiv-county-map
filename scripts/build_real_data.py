@@ -9,12 +9,13 @@ Inputs (all public):
       AIDSVu_County_LinkagetoCare_2024-*.xlsx   % linked to care
       AIDSVu_County_ReceiptofCare_2024-*.xlsx   % received care
       AIDSVu_County_ViralSuppression_2024-*.xlsx  % virally suppressed
-  - U.S. Census Bureau Vintage 2024 county population estimates (downloaded here).
+  - U.S. Census Bureau files, downloaded here (no API key needed):
+      Vintage 2024 county population estimates      -> population
+      SAIPE 2024 (Small Area Income & Poverty Est.) -> poverty_pct, median_household_income
+      SAHIE 2024 (Small Area Health Insurance Est.) -> uninsured_pct (people under 65)
 
 AIDSVu marks suppressed or unavailable values with negative codes (-1, -2,
--4, -8, -9); they become empty cells. poverty_pct, uninsured_pct and
-median_household_income are not in these files and are left empty, so the
-page hides them.
+-4, -8, -9); they become empty cells.
 
 Usage (needs openpyxl:  pip install openpyxl):
   python3 scripts/build_real_data.py ~/Downloads
@@ -27,6 +28,7 @@ import json
 import os
 import sys
 import urllib.request
+import zipfile
 
 import openpyxl
 
@@ -35,6 +37,14 @@ STATE = "FL"
 POPULATION_URL = (
     "https://www2.census.gov/programs-surveys/popest/datasets/"
     "2020-2024/counties/totals/co-est2024-alldata.csv"
+)
+SAIPE_URL = (
+    "https://www2.census.gov/programs-surveys/saipe/datasets/"
+    "2024/2024-state-and-county/est24-fl.txt"
+)
+SAHIE_URL = (
+    "https://www2.census.gov/programs-surveys/sahie/datasets/"
+    "time-series/estimates-acs/sahie-2024-csv.zip"
 )
 
 COLUMNS = [
@@ -112,15 +122,61 @@ def read_aidsvu(path, wanted):
     return out
 
 
+def download(url):
+    with urllib.request.urlopen(url, timeout=300) as response:
+        return response.read()
+
+
 def read_population():
     """Vintage 2024 total resident population for each Florida county."""
-    with urllib.request.urlopen(POPULATION_URL, timeout=120) as response:
-        text = response.read().decode("latin-1")
+    text = download(POPULATION_URL).decode("latin-1")
     pop = {}
     for row in csv.DictReader(io.StringIO(text)):
         if row["STATE"] == "12" and row["COUNTY"] != "000":
             pop["12" + row["COUNTY"]] = int(row[f"POPESTIMATE{YEAR}"])
     return pop
+
+
+def read_saipe():
+    """SAIPE fixed-width file: poverty % (all ages) and median household income.
+
+    Character positions follow the Census "State and County Estimates" file
+    layout: state FIPS 1-2, county FIPS 4-6, percent in poverty (all ages)
+    35-38, median household income 134-139.
+    """
+    out = {}
+    for line in download(SAIPE_URL).decode("latin-1").splitlines():
+        county = line[3:6].strip()
+        if not county or county == "0":  # county 0 is the state total
+            continue
+        fips = line[0:2].strip().zfill(2) + county.zfill(3)
+        out[fips] = {
+            "poverty_pct": saipe_number(line[34:38]),
+            "median_household_income": saipe_number(line[133:139]),
+        }
+    return out
+
+
+def saipe_number(text):
+    """SAIPE writes a lone "." for a missing value."""
+    text = text.strip()
+    return "" if text in ("", ".") else clean_value(text)
+
+
+def read_sahie():
+    """SAHIE CSV: percent uninsured among people under 65, all races/sexes/incomes."""
+    archive = zipfile.ZipFile(io.BytesIO(download(SAHIE_URL)))
+    text = archive.read(archive.namelist()[0]).decode("latin-1")
+    lines = text.splitlines()
+    # Documentation lines come first; the CSV starts at the "year,..." header.
+    start = next(i for i, line in enumerate(lines) if line.startswith("year,"))
+    out = {}
+    for row in csv.DictReader(lines[start:]):
+        row = {k: (v or "").strip() for k, v in row.items() if k}
+        if (row["statefips"] == "12" and row["geocat"] == "50" and row["agecat"] == "0"
+                and row["racecat"] == "0" and row["sexcat"] == "0" and row["iprcat"] == "0"):
+            out["12" + row["countyfips"].zfill(3)] = clean_value(row["PCTUI"] or None)
+    return out
 
 
 def main():
@@ -150,8 +206,14 @@ def main():
             print("  not in boundary file:", extra)
 
     population = read_population()
+    saipe = read_saipe()
+    sahie = read_sahie()
+    print(f"Census: population {len(population)}, SAIPE {len(saipe)}, SAHIE {len(sahie)} Florida counties")
     for fips in rows:
         rows[fips]["population"] = population.get(fips, "")
+        rows[fips]["poverty_pct"] = saipe.get(fips, {}).get("poverty_pct", "")
+        rows[fips]["median_household_income"] = saipe.get(fips, {}).get("median_household_income", "")
+        rows[fips]["uninsured_pct"] = sahie.get(fips, "")
 
     with open("data/fl_county_metrics.csv", "w", newline="") as f:
         writer = csv.DictWriter(f, fieldnames=COLUMNS, restval="")
@@ -171,6 +233,16 @@ def main():
             {
                 "name": f"U.S. Census Bureau, Vintage {YEAR} county population estimates (total residents)",
                 "url": "https://www.census.gov/data/tables/time-series/demo/popest/2020s-counties-total.html",
+            },
+            {
+                "name": f"U.S. Census Bureau, Small Area Income and Poverty Estimates (SAIPE), {YEAR}: "
+                        f"poverty rate (all ages) and median household income",
+                "url": "https://www.census.gov/programs-surveys/saipe.html",
+            },
+            {
+                "name": f"U.S. Census Bureau, Small Area Health Insurance Estimates (SAHIE), {YEAR}: "
+                        f"percent uninsured, people under 65",
+                "url": "https://www.census.gov/programs-surveys/sahie.html",
             },
             {
                 "name": "U.S. Census Bureau, 2024 Cartographic Boundary Files (county, 1:500k)",

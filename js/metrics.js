@@ -28,10 +28,10 @@ export const METRICS = [
   { key: "receipt_of_care_pct", label: "Received care", unit: "% of people with HIV", kind: "pct", group: "Care continuum" },
   { key: "viral_suppression_pct", label: "Viral suppression", unit: "% of people with HIV", kind: "pct", group: "Care continuum" },
 
-  { key: "poverty_pct", label: "Below poverty line", unit: "% of residents", kind: "pct", group: "Social context" },
-  { key: "uninsured_pct", label: "Uninsured", unit: "% of residents", kind: "pct", group: "Social context" },
+  { key: "poverty_pct", label: "Below poverty line", unit: "% of residents, all ages", kind: "pct", group: "Social context" },
+  { key: "uninsured_pct", label: "Uninsured", unit: "% of residents under 65", kind: "pct", group: "Social context" },
   { key: "median_household_income", label: "Median household income", unit: "US dollars", kind: "dollars", group: "Social context" },
-  { key: "population", label: "Population", unit: "residents, all ages", kind: "count", group: "Population" },
+  { key: "population", label: "Population", unit: "residents, all ages", kind: "count", group: "Social context" },
 ];
 
 export const DEFAULT_METRIC = "prevalence_rate";

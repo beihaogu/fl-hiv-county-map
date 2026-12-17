@@ -72,9 +72,13 @@ python3 scripts/build_real_data.py ~/Downloads   # folder holding the AIDSVu_Cou
 
 All rates (prevalence, new diagnoses, PrEP) are per 100,000 people **aged 13 and older**, as AIDSVu computes them. The 2024 PrEP-to-need ratio is 2024 PrEP users divided by 2024 new diagnoses.
 
-**Population:** U.S. Census Bureau Vintage 2024 county population estimates (`co-est2024-alldata.csv`, total residents of all ages), downloaded by the same script. The Census API now requires a key, so the script uses the static file instead.
+**Social context:** U.S. Census Bureau files, downloaded by the same script. The Census API now requires a key, so the script reads the static files instead:
 
-**Not included:** `poverty_pct`, `uninsured_pct` and `median_household_income` are not in the AIDSVu files and are left empty, so the page hides them. Filling those columns (e.g. from Census SAIPE/SAHIE) makes them appear with no code change.
+| Column | Source |
+|---|---|
+| `population` | Vintage 2024 county population estimates (`co-est2024-alldata.csv`), total residents of all ages |
+| `poverty_pct`, `median_household_income` | [SAIPE](https://www.census.gov/programs-surveys/saipe.html) 2024 (`est24-fl.txt`): percent of people of all ages in poverty; median household income in dollars |
+| `uninsured_pct` | [SAHIE](https://www.census.gov/programs-surveys/sahie.html) 2024 (`sahie-2024-csv.zip`): percent uninsured among people **under 65**, all races, sexes and incomes |
 
 Any indicator whose column is entirely empty is left out of the dropdown. If `"is_mock"` is `true` in `meta.json`, a "MOCK DATA" banner appears. The browser console lists counties that appear in only one of the two files.
 
@@ -92,7 +96,8 @@ Any indicator whose column is entirely empty is left out of the dropdown. If `"i
 - **Suppressed values.** AIDSVu withholds small numbers: 21 counties have no 2024 new-diagnosis figures, 24 have no linkage-to-care or PrEP-to-need values. They are hatched on the map and listed last in the ranking.
 - **Unstable rates.** 14 counties' new-diagnosis rates rest on fewer than 12 people (marked †). Union County's rate of 82 per 100,000, the highest in the state, comes from 11 diagnoses.
 - **Correctional facilities.** People diagnosed while incarcerated are counted in the facility's county. AIDSVu flags 46 of the 67 Florida counties; in small counties with large state prisons (Hamilton, Union) this visibly raises prevalence. The flag is not shown on the map.
-- **Different denominators.** Rates use people aged 13+; the `population` column is all ages. So people with HIV ÷ population does not equal the prevalence rate.
+- **Different denominators.** Rates use people aged 13+; the `population` column is all ages; uninsured is people under 65. So people with HIV ÷ population does not equal the prevalence rate.
+- **Model-based estimates.** SAIPE and SAHIE values are statistical model estimates with confidence intervals; the page shows only the point estimate.
 - **Quantile classes change with each indicator** and can group quite different values together when the data are skewed. A classed scale was chosen for a readable legend; a continuous scale or Jenks breaks would be reasonable alternatives.
 - **The "FL median" is the median of the 67 county values**, not a statewide rate. Small counties count as much as Miami-Dade.
 - **Count indicators** (people with HIV, PrEP users) mostly track population; the rate indicators are the better basis for comparison.
