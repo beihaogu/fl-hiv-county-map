@@ -180,6 +180,7 @@ a { color: #1757ac; }
 .bar-row { cursor: pointer; outline: none; }
 .bar-row .bar-name { font-size: 11px; fill: var(--text); }
 .bar-row .bar-value { font-size: 11px; fill: var(--text); font-weight: 600; font-variant-numeric: tabular-nums; }
+.bar-row .bar-value.na { fill: var(--muted); font-style: italic; font-weight: 400; }
 .bar-row .hit { fill: transparent; }
 .bar-row.is-hover .hit, .bar-row:focus-visible .hit { fill: #fff1e4; }
 .bar-row.is-hover .bar-name, .bar-row:focus-visible .bar-name { font-weight: 700; }

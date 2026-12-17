@@ -4,6 +4,7 @@ import * as d3 from "https://cdn.jsdelivr.net/npm/d3@7.9.2/+esm";
 import { METRICS, DEFAULT_METRIC, getMetric } from "./metrics.js";
 import { makeColorScale, drawLegend } from "./scale.js";
 import * as mapView from "./map.js";
+import * as ranking from "./ranking.js";
 
 // Relative paths, so the site works both locally and under
 // https://<user>.github.io/<repo>/ on GitHub Pages.
@@ -105,11 +106,14 @@ const state = {
 
 await mapView.createMap("map", geojson);
 mapView.onHover(setHovered);
+ranking.createRanking("ranking", { hover: setHovered, click: () => {} });
 
+// Two-way link: a hover on either view lands here and is pushed to both.
 function setHovered(fips) {
   if (state.hovered === fips) return;
   state.hovered = fips;
   mapView.setHover(fips);
+  ranking.setHover(fips);
 }
 
 function setMetric(key) {
@@ -123,6 +127,8 @@ function setMetric(key) {
   mapView.setMetric(key, scale);
   document.getElementById("legend-unit").textContent = metric.unit;
   drawLegend(document.getElementById("legend"), scale, metric, values, counties.length - values.length);
+  ranking.update(counties, metric, scale);
+  document.getElementById("ranking-title").textContent = `Ranked: ${metric.label}`;
 }
 
 select.on("change", (event) => setMetric(event.target.value));
