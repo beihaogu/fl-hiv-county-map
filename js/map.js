@@ -2,13 +2,21 @@
 // It knows nothing about CSV files; it receives a GeoJSON whose features
 // already carry every metric in `properties` (main.js does that join).
 import * as maplibregl from "https://cdn.jsdelivr.net/npm/maplibre-gl@6.22.0/dist/maplibre-gl.mjs";
-import { MISSING_FILL, HATCH_STROKE } from "./scale.js";
+import { MISSING_FILL, HATCH_STROKE, HIGHLIGHT } from "./scale.js";
+import { getMetric, formatValue } from "./metrics.js";
 
 // Free vector basemap, no API key needed. "Positron" is light and quiet,
 // so the choropleth stays the focus.
 const BASEMAP_STYLE = "https://tiles.openfreemap.org/styles/positron";
 
 let map; // the single maplibregl.Map instance
+let metricKey; // metric currently shown (for the tooltip)
+let hoveredId = null; // FIPS of the county under the pointer (map or bar chart)
+
+// Callbacks registered by main.js. The map reports what the user did;
+// main.js decides what changes and calls back into setHover() etc.
+const handlers = { hover: () => {} };
+export function onHover(fn) { handlers.hover = fn; }
 
 // Create the map and add the county layers. Resolves once the map is ready.
 export function createMap(containerId, geojson) {
@@ -28,6 +36,7 @@ export function createMap(containerId, geojson) {
   return new Promise((resolve) => {
     map.on("load", () => {
       addCountyLayers(geojson);
+      addMouseEvents();
       fitFlorida(geojson);
       resolve(map);
     });
@@ -97,14 +106,84 @@ function addCountyLayers(geojson) {
     source: "counties",
     paint: { "line-color": "#ffffff", "line-width": 0.6 },
   }, firstLabel);
+
+  // 4) Highlight outline. Every county is in this layer, but its width is 0
+  // unless its feature-state says it is hovered. Feature-state is per-feature
+  // data we can change without re-uploading the GeoJSON.
+  map.addLayer({
+    id: "counties-highlight",
+    type: "line",
+    source: "counties",
+    paint: {
+      "line-color": HIGHLIGHT,
+      "line-width": ["case", ["boolean", ["feature-state", "hover"], false], 3, 0],
+    },
+  }, firstLabel);
+}
+
+// Mouse events on the fill layer (it covers all 67 counties, including "No data").
+function addMouseEvents() {
+  const tooltip = document.getElementById("tooltip");
+
+  map.on("mousemove", "counties-fill", (e) => {
+    const feature = e.features[0];
+    map.getCanvas().style.cursor = "pointer";
+    handlers.hover(feature.id); // feature.id is the FIPS code, thanks to promoteId
+    showTooltip(tooltip, feature.properties, e.point);
+  });
+
+  map.on("mouseleave", "counties-fill", () => {
+    map.getCanvas().style.cursor = "";
+    handlers.hover(null);
+    tooltip.hidden = true;
+  });
+}
+
+// Tooltip: county name, value of the current metric (with unit) and population.
+function showTooltip(tooltip, props, point) {
+  const metric = getMetric(metricKey);
+  const population = getMetric("population");
+  tooltip.innerHTML = "";
+  const add = (cls, text) => {
+    const div = document.createElement("div");
+    div.className = cls;
+    div.textContent = text;
+    tooltip.appendChild(div);
+  };
+  add("tt-name", `${props.county} County`);
+  add("tt-metric", metric.label);
+  add("tt-value", formatValue(metric, props[metricKey]));
+  if (props[metricKey] != null) add("tt-unit", metric.unit);
+  add("tt-pop", `Population: ${formatValue(population, props.population)}`);
+  tooltip.hidden = false;
+
+  // Place it below-right of the pointer, flipping when it would leave the map.
+  const pad = 14;
+  const box = map.getContainer().getBoundingClientRect();
+  let x = point.x + pad;
+  let y = point.y + pad;
+  if (x + tooltip.offsetWidth > box.width) x = point.x - pad - tooltip.offsetWidth;
+  if (y + tooltip.offsetHeight > box.height) y = point.y - pad - tooltip.offsetHeight;
+  tooltip.style.left = `${Math.max(0, x)}px`;
+  tooltip.style.top = `${Math.max(0, y)}px`;
+}
+
+// Outline one county in orange (or none, with null). Called by main.js for
+// hovers that start on the map or on the bar chart.
+export function setHover(fips) {
+  if (hoveredId === fips) return;
+  if (hoveredId != null) map.setFeatureState({ source: "counties", id: hoveredId }, { hover: false });
+  hoveredId = fips;
+  if (fips != null) map.setFeatureState({ source: "counties", id: fips }, { hover: true });
 }
 
 // Recolor the counties for a metric, using the D3 quantile scale from scale.js.
 // D3 owns the classification; we translate its thresholds into a MapLibre
 // "step" expression so the GPU can color every county from its properties.
-export function setMetric(metricKey, scale) {
-  map.setPaintProperty("counties-fill", "fill-color", fillColorExpression(metricKey, scale));
-  map.setFilter("counties-missing", ["!", hasValue(metricKey)]);
+export function setMetric(key, scale) {
+  metricKey = key;
+  map.setPaintProperty("counties-fill", "fill-color", fillColorExpression(key, scale));
+  map.setFilter("counties-missing", ["!", hasValue(key)]);
 }
 
 // True when the feature has a number for this metric (CSV blanks become null).

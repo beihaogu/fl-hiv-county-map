@@ -129,6 +129,7 @@ a { color: #1757ac; }
 }
 .tooltip .tt-name { font-weight: 700; }
 .tooltip .tt-value { font-size: 16px; font-weight: 600; font-variant-numeric: tabular-nums; }
+.tooltip .tt-metric { color: var(--muted); font-size: 12px; margin-top: 2px; }
 .tooltip .tt-unit, .tooltip .tt-pop { color: var(--muted); font-size: 12px; }
 
 /* ---- Detail panel (floats over the map's top-right corner) -------------- */

@@ -95,11 +95,22 @@ for (const [group, metrics] of d3.group(availableMetrics, (m) => m.group)) {
 // ---------------------------------------------------------------------------
 // 5. State + update
 // ---------------------------------------------------------------------------
+// The whole UI state lives here. Modules never change it directly: they
+// report user actions through callbacks, and the set* functions below update
+// the state and then every view that depends on it.
 const state = {
   metric: availableMetrics.some((m) => m.key === DEFAULT_METRIC) ? DEFAULT_METRIC : availableMetrics[0].key,
+  hovered: null, // FIPS under the pointer, on the map or in the bar chart
 };
 
 await mapView.createMap("map", geojson);
+mapView.onHover(setHovered);
+
+function setHovered(fips) {
+  if (state.hovered === fips) return;
+  state.hovered = fips;
+  mapView.setHover(fips);
+}
 
 function setMetric(key) {
   state.metric = key;
